@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FarmDirect - Fresh from Farms. Delivered to Your Door.</title>
+  <meta name="description" content="A premium minimalistic marketplace connecting consumers directly to local farmers. Order fresh vegetables, fruits, dairy and grains direct from rural farms.">
+  
+  <!-- CSS Styles -->
+  <link rel="stylesheet" href="/css/style.css">
+  
+  <!-- Icons (Lucide Icons CDN) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- TOAST NOTIFICATIONS CONTAINER -->
+  <div id="toast-container" style="position: fixed; top: 24px; right: 24px; z-index: 999; display: flex; flex-direction: column; gap: 12px; pointer-events: none;"></div>
+
+  <!-- MAIN NAVIGATION BAR -->
+  <nav class="navbar" id="main-navbar">
+    <div class="container navbar-container">
+      <a href="#home" class="logo">
+        <i data-lucide="sprout" style="width: 28px; height: 28px;"></i>
+        <span>FarmDirect</span>
+      </a>
+      
+      <ul class="nav-links">
+        <li><a href="#home" class="nav-link active" data-route="home">Home</a></li>
+        <li><a href="#marketplace" class="nav-link" data-route="marketplace">Marketplace</a></li>
+        <li><a href="#farmers" class="nav-link" data-route="farmers">Farmers</a></li>
+        <li><a href="#about" class="nav-link" data-route="about">About</a></li>
+        <li><a href="#contact" class="nav-link" data-route="contact">Contact</a></li>
+      </ul>
+      
+      <div class="nav-actions">
+        <!-- Theme Toggle -->
+        <button class="icon-btn" id="theme-toggle" aria-label="Toggle Dark Mode">
+          <i data-lucide="moon" style="width: 20px; height: 20px;"></i>
+        </button>
+        
+        <!-- Cart Trigger -->
+        <button class="icon-btn" id="cart-btn" aria-label="Shopping Cart">
+          <i data-lucide="shopping-bag" style="width: 20px; height: 20px;"></i>
+          <span class="cart-badge" id="cart-count">0</span>
+        </button>
+        
+        <!-- Auth Actions / Profile Dropdown -->
+        <div id="auth-actions">
+          <button class="btn btn-secondary" style="padding: 8px 18px; font-size: 0.9rem;" onclick="app.showModal('login')">Login</button>
+          <button class="btn btn-primary" style="padding: 8px 18px; font-size: 0.9rem; margin-left: 10px;" onclick="app.showModal('register')">Register</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- CART SIDE DRAWER -->
+  <div class="modal-overlay" id="cart-drawer-modal" style="justify-content: flex-end;">
+    <div class="modal-container" style="width: 420px; height: 100vh; max-height: 100vh; border-radius: 0; transform: translateX(100px); transition: transform 0.3s ease;">
+      <button class="icon-btn modal-close" onclick="app.hideModal('cart-drawer-modal')">
+        <i data-lucide="x"></i>
+      </button>
+      <div class="modal-body" style="height: 100%; display: flex; flex-direction: column; padding: 30px;">
+        <h3 class="text-h3" style="margin-bottom: 24px; display: flex; align-items: center; gap: 10px;">
+          <i data-lucide="shopping-bag" style="color: var(--primary);"></i> Your Cart
+        </h3>
+        
+        <div id="cart-drawer-items" style="flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 20px;">
+          <!-- Populated dynamically -->
+          <div class="text-muted" style="text-align: center; margin-top: 40px;">Your cart is empty.</div>
+        </div>
+        
+        <div style="border-top: 1px solid var(--border); padding-top: 24px; margin-top: 20px;">
+          <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.1rem; margin-bottom: 20px;">
+            <span>Subtotal</span>
+            <span id="cart-drawer-total">₹0.00</span>
+          </div>
+          <button class="btn btn-primary" style="width: 100%;" id="cart-checkout-btn" onclick="app.startCheckout()">Proceed to Checkout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECKOUT MODAL -->
+  <div class="modal-overlay" id="checkout-modal">
+    <div class="modal-container" style="max-width: 600px;">
+      <button class="icon-btn modal-close" onclick="app.hideModal('checkout-modal')">
+        <i data-lucide="x"></i>
+      </button>
+      <div class="modal-body">
+        <h3 class="text-h3" style="margin-bottom: 24px;">Checkout</h3>
+        <form id="checkout-form" onsubmit="app.submitCheckout(event)">
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <h4 style="font-weight: 600; border-bottom: 1px solid var(--border); padding-bottom: 8px;">Delivery Details</h4>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <input type="text" class="input-field" placeholder="Full Name" name="name" required>
+              <input type="tel" class="input-field" placeholder="Phone Number" name="phone" required>
+            </div>
+            <input type="text" class="input-field" placeholder="Street Address" name="street" required>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+              <input type="text" class="input-field" placeholder="City" name="city" required>
+              <input type="text" class="input-field" placeholder="State" name="state" required>
+              <input type="text" class="input-field" placeholder="Zip Code" name="zipCode" required>
+            </div>
+            
+            <h4 style="font-weight: 600; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-top: 16px;">Payment Method</h4>
+            <div style="display: flex; gap: 20px;">
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input type="radio" name="paymentMethod" value="cod" checked style="accent-color: var(--primary);">
+                <span>Cash on Delivery (COD)</span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input type="radio" name="paymentMethod" value="razorpay" style="accent-color: var(--primary);">
+                <span>Razorpay / Cards / UPI</span>
+              </label>
+            </div>
+            
+            <div style="margin-top: 24px; display: flex; justify-content: flex-end; gap: 12px;">
+              <button type="button" class="btn btn-secondary" onclick="app.hideModal('checkout-modal')">Cancel</button>
+              <button type="submit" class="btn btn-primary">Place Order</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTHENTICATION MODALS -->
+  <!-- Login Modal -->
+  <div class="modal-overlay" id="login-modal">
+    <div class="modal-container" style="max-width: 440px;">
+      <button class="icon-btn modal-close" onclick="app.hideModal('login-modal')">
+        <i data-lucide="x"></i>
+      </button>
+      <div class="modal-body">
+        <h3 class="text-h2" style="text-align: center; margin-bottom: 12px;">Welcome Back</h3>
+        <p class="text-muted" style="text-align: center; margin-bottom: 32px;">Sign in to purchase fresh farm products.</p>
+        
+        <form id="login-form" onsubmit="app.handleLogin(event)">
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <input type="email" class="input-field" placeholder="Email Address" id="login-email" required>
+            <input type="password" class="input-field" placeholder="Password" id="login-password" required>
+            <a href="javascript:void(0)" onclick="app.showForgotPassword()" style="font-size: 0.85rem; color: var(--primary); text-align: right; font-weight: 500;">Forgot Password?</a>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">Login</button>
+          </div>
+        </form>
+        
+        <p class="text-muted" style="text-align: center; font-size: 0.9rem; margin-top: 24px;">
+          Don't have an account? <a href="javascript:void(0)" onclick="app.toggleAuthModals('register')" style="color: var(--primary); font-weight: 600;">Register here</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forgot Password Modal -->
+  <div class="modal-overlay" id="forgot-password-modal">
+    <div class="modal-container" style="max-width: 440px;">
+      <button class="icon-btn modal-close" onclick="app.hideModal('forgot-password-modal')">
+        <i data-lucide="x"></i>
+      </button>
+      <div class="modal-body">
+        <h3 class="text-h2" style="text-align: center; margin-bottom: 12px;">Forgot Password</h3>
+        <p class="text-muted" style="text-align: center; margin-bottom: 32px;">Enter your email to receive a password reset link.</p>
+        
+        <form id="forgot-form" onsubmit="app.handleForgotPassword(event)">
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <input type="email" class="input-field" placeholder="Email Address" id="forgot-email" required>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">Send Reset Link</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- OTP Verification Modal -->
+  <div class="modal-overlay" id="otp-modal">
+    <div class="modal-container" style="max-width: 440px;">
+      <button class="icon-btn modal-close" onclick="app.hideModal('otp-modal')">
+        <i data-lucide="x"></i>
+      </button>
+      <div class="modal-body">
+        <h3 class="text-h2" style="text-align: center; margin-bottom: 12px;">Verify OTP</h3>
+        <p class="text-muted" style="text-align: center; margin-bottom: 32px;">Please enter the 6-digit verification code sent to your email.</p>
+        
+        <form id="otp-form" onsubmit="app.handleVerifyOtp(event)">
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <input type="text" class="input-field" placeholder="6-Digit OTP" id="otp-code" maxlength="6" style="text-align: center; font-size: 1.5rem; letter-spacing: 0.3em; font-weight: 700;" required>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">Verify Account</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Register Modal -->
+  <div class="modal-overlay" id="register-modal">
+    <div class="modal-container" style="max-width: 500px;">
+      <button class="icon-btn modal-close" onclick="app.hideModal('register-modal')">
+        <i data-lucide="x"></i>
+      </button>
+      <div class="modal-body">
+        <h3 class="text-h2" style="text-align: center; margin-bottom: 24px;">Create Account</h3>
+        
+        <!-- Registration Tabs -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); margin-bottom: 24px;">
+          <button id="tab-register-customer" class="btn" style="border-radius: 0; background: none; border: none; border-bottom: 2px solid var(--primary); color: var(--primary);" onclick="app.toggleRegisterTab('customer')">Customer</button>
+          <button id="tab-register-farmer" class="btn" style="border-radius: 0; background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-muted);" onclick="app.toggleRegisterTab('farmer')">Farmer</button>
+        </div>
+
+        <!-- Customer Registration Form -->
+        <form id="register-customer-form" onsubmit="app.handleRegisterCustomer(event)">
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <input type="text" class="input-field" placeholder="Full Name" id="reg-cust-name" required>
+            <input type="email" class="input-field" placeholder="Email Address" id="reg-cust-email" required>
+            <input type="password" class="input-field" placeholder="Password" id="reg-cust-password" required>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">Register as Customer</button>
+          </div>
+        </form>
+
+        <!-- Farmer Registration Form (Initially Hidden) -->
+        <form id="register-farmer-form" onsubmit="app.handleRegisterFarmer(event)" style="display: none;" enctype="multipart/form-data">
+          <div style="display: flex; flex-direction: column; gap: 14px; max-height: 50vh; overflow-y: auto; padding-right: 8px;">
+            <input type="text" class="input-field" placeholder="Full Name" id="reg-farm-name" required>
+            <input type="email" class="input-field" placeholder="Email Address" id="reg-farm-email" required>
+            <input type="password" class="input-field" placeholder="Password" id="reg-farm-password" required>
+            <input type="tel" class="input-field" placeholder="Phone Number" id="reg-farm-phone" required>
+            <input type="text" class="input-field" placeholder="Village Name" id="reg-farm-village" required>
+            <input type="text" class="input-field" placeholder="Farm Location Address" id="reg-farm-address" required>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <input type="number" class="input-field" placeholder="Experience (Years)" id="reg-farm-exp" required>
+              <input type="number" class="input-field" placeholder="Farm Size (Acres)" id="reg-farm-size" required>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <input type="number" step="any" class="input-field" placeholder="Latitude" id="reg-farm-lat">
+              <input type="number" step="any" class="input-field" placeholder="Longitude" id="reg-farm-lng">
+            </div>
+            <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: -6px;">Leave coordinates empty to auto-detect.</span>
+
+            <textarea class="input-field" placeholder="Farmer Bio / Farm description" id="reg-farm-bio" rows="2"></textarea>
+            
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <input type="checkbox" id="reg-farm-certified" style="accent-color: var(--primary); width: 18px; height: 18px;">
+              <label for="reg-farm-certified" style="font-weight: 500; font-size: 0.9rem;">I am Organic Certified</label>
+            </div>
+
+            <div id="organic-upload-wrapper" style="display: none; flex-direction: column; gap: 6px;">
+              <label style="font-size: 0.85rem; font-weight: 600;">Upload Organic Certificate (Image)</label>
+              <input type="file" id="reg-farm-cert-file" accept="image/*" class="input-field" style="padding: 8px;">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Register as Farmer</button>
+          </div>
+        </form>
+        
+        <p class="text-muted" style="text-align: center; font-size: 0.9rem; margin-top: 24px;">
+          Already have an account? <a href="javascript:void(0)" onclick="app.toggleAuthModals('login')" style="color: var(--primary); font-weight: 600;">Login here</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- DYNAMIC PRODUCT QUICK VIEW MODAL -->
+  <div class="modal-overlay" id="product-detail-modal">
+    <div class="modal-container" style="max-width: 720px;">
+      <button class="icon-btn modal-close" onclick="app.hideModal('product-detail-modal')">
+        <i data-lucide="x"></i>
+      </button>
+      <div class="modal-body" id="product-detail-modal-content">
+        <!-- Rendered dynamically in JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- DYNAMIC FARMER PROFILE VIEW MODAL -->
+  <div class="modal-overlay" id="farmer-profile-modal">
+    <div class="modal-container" style="max-width: 760px;">
+      <button class="icon-btn modal-close" onclick="app.hideModal('farmer-profile-modal')">
+        <i data-lucide="x"></i>
+      </button>
+      <div class="modal-body" id="farmer-profile-modal-content">
+        <!-- Rendered dynamically in JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ORDER TIMELINE TRACKING MODAL -->
+  <div class="modal-overlay" id="order-tracking-modal">
+    <div class="modal-container" style="max-width: 500px;">
+      <button class="icon-btn modal-close" onclick="app.hideModal('order-tracking-modal')">
+        <i data-lucide="x"></i>
+      </button>
+      <div class="modal-body" id="order-tracking-modal-content">
+        <!-- Rendered dynamically in JS -->
+      </div>
+    </div>
+  </div>
+
+
+  <!-- SPA ROUTED VIEWS CONTAINER -->
+  <main id="main-content">
+    
+    <!-- ============================================ -->
+    <!-- VIEW: HOME PAGE                              -->
+    <!-- ============================================ -->
+    <section id="view-home" class="spa-view">
+      
+      <!-- HERO -->
+      <div class="hero">
+        <div class="container hero-grid">
+          <div class="hero-content">
+            <h1 class="text-h1">Fresh Food Direct From Local Farmers</h1>
+            <p class="hero-subtitle text-muted">Support local farmers and receive naturally grown, chemical-free fresh agricultural products delivered straight to your doorstep.</p>
+            <div class="hero-actions">
+              <a href="#marketplace" class="btn btn-primary">
+                Shop Now <i data-lucide="arrow-right" style="width: 16px;"></i>
+              </a>
+              <a href="javascript:void(0)" onclick="app.showModal('register'); app.toggleRegisterTab('farmer')" class="btn btn-secondary">Become a Farmer</a>
+            </div>
+          </div>
+          <div class="hero-illustration">
+            <img src="https://images.unsplash.com/photo-1595855759920-86582396756a?auto=format&fit=crop&w=600&q=80" alt="Fresh Harvest" class="hero-img">
+            <div class="badge-floating badge-floating-1">
+              <i data-lucide="check-circle" style="color: var(--primary);"></i>
+              <span>100% Organic certified</span>
+            </div>
+            <div class="badge-floating badge-floating-2">
+              <i data-lucide="truck" style="color: var(--primary);"></i>
+              <span>Direct Fast Delivery</span>
+            </div>
+          </div>
+        </div>
+        <div class="scroll-indicator">
+          <span>Scroll</span>
+        </div>
+      </div>
+
+      <!-- FEATURES SECTION -->
+      <div class="section" style="background-color: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-tag">Direct Value</span>
+            <h2 class="text-h2">Why Choose FarmDirect</h2>
+            <p class="text-muted">By eliminating intermediaries, we bring farmers closer to you, maximizing freshness and farmer margins.</p>
+          </div>
+          
+          <div class="features-grid">
+            <div class="feature-card">
+              <div class="feature-icon-wrapper"><i data-lucide="leaf"></i></div>
+              <h3>Fresh Harvest</h3>
+              <p class="text-muted">Crops harvested only after you place your order. Zero cold storage logs.</p>
+            </div>
+            <div class="feature-card">
+              <div class="feature-icon-wrapper"><i data-lucide="user-x"></i></div>
+              <h3>No Middlemen</h3>
+              <p class="text-muted">100% of profits go straight to rural growers. Support sustainable livelihoods.</p>
+            </div>
+            <div class="feature-card">
+              <div class="feature-icon-wrapper"><i data-lucide="trending-down"></i></div>
+              <h3>Fair Pricing</h3>
+              <p class="text-muted">Get affordable organic rates. Farmers earn more, and you pay reasonable costs.</p>
+            </div>
+            <div class="feature-card">
+              <div class="feature-icon-wrapper"><i data-lucide="truck"></i></div>
+              <h3>Fast Delivery</h3>
+              <p class="text-muted">Eco-friendly supply chain ensures farm products reach your table within 24 hours.</p>
+            </div>
+            <div class="feature-card">
+              <div class="feature-icon-wrapper"><i data-lucide="shield-check"></i></div>
+              <h3>Trusted Farmers</h3>
+              <p class="text-muted">Browse real farmer profiles, check village locations, and view organic certificates.</p>
+            </div>
+            <div class="feature-card">
+              <div class="feature-icon-wrapper"><i data-lucide="sprout"></i></div>
+              <h3>Naturally Grown</h3>
+              <p class="text-muted">Wide selection of certified chemical-free grains, seasonal fruits, and vegetables.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CATEGORIES LIST -->
+      <div class="section">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-tag">Explore Categories</span>
+            <h2 class="text-h2">Fresh From The Farm</h2>
+            <p class="text-muted">Select a category to browse local farm products.</p>
+          </div>
+          
+          <div class="categories-grid" id="home-categories-list">
+            <!-- Rendered dynamically, showing fallback skeletons on load -->
+            <div class="skeleton" style="height: 240px; border-radius: var(--radius-md);"></div>
+            <div class="skeleton" style="height: 240px; border-radius: var(--radius-md);"></div>
+            <div class="skeleton" style="height: 240px; border-radius: var(--radius-md);"></div>
+            <div class="skeleton" style="height: 240px; border-radius: var(--radius-md);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STORE STORY -->
+      <div class="section" style="background-color: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+        <div class="container story-grid">
+          <div>
+            <img src="https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=600&q=80" alt="Farmer Direct Mission" class="story-img">
+          </div>
+          <div>
+            <span class="story-pill">Our Core Purpose</span>
+            <h2 class="text-h2" style="font-size: 2rem;">Connecting Agri-tech and Fair Trade</h2>
+            <p class="text-muted" style="margin-bottom: 20px;">FarmDirect was founded in 2026 with a commitment to bridge the economic gap between rural Indian farmers and urban households. We enable micro-logistics direct from village farms to your city homes.</p>
+            <h4 style="font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+              <i data-lucide="heart" style="color: var(--primary); width: 18px;"></i> Sustainable Empowerment
+            </h4>
+            <p class="text-muted" style="margin-bottom: 20px;">We help farmers digitalize their inventory, track local market demand trends, and set fair rates without yielding to predatory commercial wholesalers.</p>
+            <h4 style="font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+              <i data-lucide="shield" style="color: var(--primary); width: 18px;"></i> Zero Chemical Pledge
+            </h4>
+            <p class="text-muted">We actively incentivize eco-farming, supporting farmers transition to zero-budget natural farming practices, and verifying soil credentials.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- FEATURED PRODUCTS -->
+      <div class="section">
+        <div class="container">
+          <div class="section-header" style="display: flex; justify-content: space-between; align-items: flex-end; text-align: left; max-width: 100%;">
+            <div>
+              <span class="section-tag">Featured Products</span>
+              <h2 class="text-h2">Curated Organic Harvests</h2>
+            </div>
+            <a href="#marketplace" class="btn btn-secondary">
+              View Marketplace <i data-lucide="chevron-right" style="width: 16px;"></i>
+            </a>
+          </div>
+
+          <div class="products-grid" id="home-featured-products">
+            <!-- Populated dynamically -->
+            <div class="skeleton-card"><div class="skeleton skeleton-img"></div><div class="skeleton skeleton-text"></div></div>
+            <div class="skeleton-card"><div class="skeleton skeleton-img"></div><div class="skeleton skeleton-text"></div></div>
+            <div class="skeleton-card"><div class="skeleton skeleton-img"></div><div class="skeleton skeleton-text"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATISTICS SECTION WITH COUNTERS -->
+      <div class="section" style="background-color: var(--primary); color: #fff; border-radius: 0;">
+        <div class="container">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 40px; text-align: center;">
+            <div>
+              <h3 class="text-h1" style="color: #fff; font-size: 3rem;" id="counter-farmers">0</h3>
+              <p style="font-weight: 500; opacity: 0.9; margin-top: 10px;">Registered Farmers</p>
+            </div>
+            <div>
+              <h3 class="text-h1" style="color: #fff; font-size: 3rem;" id="counter-products">0</h3>
+              <p style="font-weight: 500; opacity: 0.9; margin-top: 10px;">Organic Products</p>
+            </div>
+            <div>
+              <h3 class="text-h1" style="color: #fff; font-size: 3rem;" id="counter-orders">0</h3>
+              <p style="font-weight: 500; opacity: 0.9; margin-top: 10px;">Direct Orders Completed</p>
+            </div>
+            <div>
+              <h3 class="text-h1" style="color: #fff; font-size: 3rem;" id="counter-customers">0</h3>
+              <p style="font-weight: 500; opacity: 0.9; margin-top: 10px;">Happy Urban Customers</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TESTIMONIALS SLIDER -->
+      <div class="section" style="background-color: var(--surface); border-bottom: 1px solid var(--border);">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-tag">Reviews</span>
+            <h2 class="text-h2">What People Are Saying</h2>
+          </div>
+          
+          <div class="testimonial-slider" id="home-testimonial-slider">
+            <div class="testimonial-slide active">
+              <div class="testimonial-stars"><i data-lucide="star" style="fill: currentColor;"></i><i data-lucide="star" style="fill: currentColor;"></i><i data-lucide="star" style="fill: currentColor;"></i><i data-lucide="star" style="fill: currentColor;"></i><i data-lucide="star" style="fill: currentColor;"></i></div>
+              <p class="testimonial-quote">"The organic apples and basmati rice arrived within 16 hours of placing my order. They taste incredibly fresh compared to plastic-wrapped supermarket options. The transparency is beautiful."</p>
+              <div class="testimonial-author">Aarav Mehta, Customer from Mumbai</div>
+            </div>
+            <div class="testimonial-slide">
+              <div class="testimonial-stars"><i data-lucide="star" style="fill: currentColor;"></i><i data-lucide="star" style="fill: currentColor;"></i><i data-lucide="star" style="fill: currentColor;"></i><i data-lucide="star" style="fill: currentColor;"></i><i data-lucide="star" style="fill: currentColor;"></i></div>
+              <p class="testimonial-quote">"Selling directly on FarmDirect has increased my household earnings by over 40%. Previously, wholesalers decided prices. Now I can interact directly with my consumers."</p>
+              <div class="testimonial-author">Farmer Ramesh Gowda, Mandya Village</div>
+            </div>
+          </div>
+          
+          <div style="display: flex; justify-content: center; gap: 10px; margin-top: 30px;">
+            <button class="icon-btn" onclick="app.prevTestimonial()"><i data-lucide="arrow-left"></i></button>
+            <button class="icon-btn" onclick="app.nextTestimonial()"><i data-lucide="arrow-right"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOWNLOAD MOBILE APP -->
+      <div class="section">
+        <div class="container">
+          <div style="background-color: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 60px; display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 40px; align-items: center; box-shadow: var(--shadow);">
+            <div>
+              <span class="section-tag" style="color: var(--primary);">Mobile App</span>
+              <h2 class="text-h2" style="font-size: 2.2rem; margin-bottom: 20px;">Bring the Farm Market to Your Pocket</h2>
+              <p class="text-muted" style="margin-bottom: 32px;">Download the FarmDirect mobile application. Get early morning notifications of fresh harvests, live track delivery locations, and get custom regional recipe recommendations.</p>
+              
+              <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                <a href="#" style="background: #111; color: #fff; padding: 12px 24px; border-radius: var(--radius-md); display: flex; align-items: center; gap: 10px; font-weight: 600;">
+                  <i data-lucide="smartphone"></i> App Store
+                </a>
+                <a href="#" style="background: #111; color: #fff; padding: 12px 24px; border-radius: var(--radius-md); display: flex; align-items: center; gap: 10px; font-weight: 600;">
+                  <i data-lucide="play"></i> Google Play
+                </a>
+              </div>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 16px;">
+              <div style="background: #fff; border: 1px solid var(--border); padding: 16px; border-radius: var(--radius-md); box-shadow: var(--shadow);">
+                <!-- Mock QR Code -->
+                <div style="width: 140px; height: 140px; background-image: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=150&q=80'); background-size: cover; border-radius: 4px;"></div>
+              </div>
+              <span style="font-size: 0.85rem; font-weight: 600;" class="text-muted">Scan QR to Install App</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ============================================ -->
+    <!-- VIEW: MARKETPLACE                            -->
+    <!-- ============================================ -->
+    <section id="view-marketplace" class="spa-view" style="display: none;">
+      <div class="container section">
+        <div class="section-header">
+          <span class="section-tag">Direct Catalog</span>
+          <h2 class="text-h2">Buy Fresh Harvest</h2>
+          <p class="text-muted">Filter by categories, search products, locate nearest farmers, and sort based on price and rating.</p>
+        </div>
+
+        <!-- Real-time Search and Filter Panel -->
+        <div class="search-container">
+          <div class="search-grid">
+            <!-- Search Text -->
+            <div style="position: relative;">
+              <input type="text" class="input-field" placeholder="Search vegetables, honey..." id="market-search" oninput="app.triggerRealtimeSearch(event)">
+              <div id="smart-search-suggestions" style="position: absolute; top: calc(100% + 8px); left: 0; width: 100%; background-color: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-hover); z-index: 10; display: none;">
+                <!-- Suggestions rendered dynamically -->
+              </div>
+            </div>
+
+            <!-- Categories Select -->
+            <select class="input-field" id="market-filter-category" onchange="app.triggerFilterChange()">
+              <option value="">All Categories</option>
+              <!-- Populated dynamically -->
+            </select>
+
+            <!-- Sort By -->
+            <select class="input-field" id="market-sort" onchange="app.triggerFilterChange()">
+              <option value="newest">Newest Products</option>
+              <option value="price-low">Price: Low to High</option>
+              <option value="price-high">Price: High to Low</option>
+              <option value="popular">Popular (Highest Rating)</option>
+            </select>
+
+            <!-- Organic / Nearby Options -->
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <label style="display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 0.85rem;">
+                <input type="checkbox" id="market-filter-organic" onchange="app.triggerFilterChange()" style="accent-color: var(--primary); width: 16px; height: 16px;">
+                <span>Certified Organic</span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 0.85rem;">
+                <input type="checkbox" id="market-filter-nearby" onchange="app.triggerNearbyFarmerFilter(event)" style="accent-color: var(--primary); width: 16px; height: 16px;">
+                <span>Find Nearest Farmers</span>
+              </label>
+            </div>
+          </div>
+          
+          <!-- Price Slider -->
+          <div style="margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+            <div style="display: flex; align-items: center; gap: 12px; font-size: 0.9rem;">
+              <span class="text-muted">Price Range:</span>
+              <span>₹0 - ₹<span id="price-slider-value">1000</span></span>
+              <input type="range" id="market-price-range" min="0" max="1000" value="1000" style="accent-color: var(--primary); cursor: pointer;" oninput="app.updatePriceSliderValue(this.value)" onchange="app.triggerFilterChange()">
+            </div>
+            
+            <div id="coords-display" style="font-size: 0.8rem; color: var(--primary); font-weight: 600; display: none;">
+              <i data-lucide="map-pin" style="width: 14px; height: 14px; vertical-align: middle;"></i> Detected location coordinate parameters
+            </div>
+          </div>
+        </div>
+
+        <!-- AI RECOMMENDED SEASONAL CORPS BAR -->
+        <div style="background-color: rgba(46, 125, 50, 0.05); border: 1px solid rgba(46, 125, 50, 0.15); border-radius: var(--radius-md); padding: 20px; margin-bottom: 40px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="background-color: var(--primary); color: #fff; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+              <i data-lucide="sparkles" style="width: 18px; height: 18px;"></i>
+            </div>
+            <div>
+              <h4 style="font-weight: 700; color: var(--primary);" id="seasonal-box-title">AI Seasonal Suggestions</h4>
+              <p class="text-muted" style="font-size: 0.85rem;">Discover crops harvested specifically for this month's climate.</p>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="padding: 8px 16px; font-size: 0.85rem;" onclick="app.showSeasonalOnly()">View Seasonal Items</button>
+        </div>
+
+        <!-- Products Catalog Grid -->
+        <div class="products-grid" id="marketplace-products-grid">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Pagination Controls -->
+        <div style="display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 56px;" id="marketplace-pagination">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- VIEW: FARMERS DIRECTORY                      -->
+    <!-- ============================================ -->
+    <section id="view-farmers" class="spa-view" style="display: none;">
+      <div class="container section">
+        <div class="section-header">
+          <span class="section-tag">Network</span>
+          <h2 class="text-h2">Meet Our Farmers</h2>
+          <p class="text-muted">FarmDirect partners directly with agricultural growers from diverse regions, ensuring complete traceability.</p>
+        </div>
+
+        <!-- Search Farmers -->
+        <div class="search-container" style="max-width: 700px; margin: 0 auto 56px auto; padding: 20px;">
+          <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; align-items: center;">
+            <input type="text" class="input-field" placeholder="Search farmers by name..." id="farmer-search-name" oninput="app.triggerFarmerSearch()">
+            <label style="display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 0.9rem; cursor: pointer; justify-content: center;">
+              <input type="checkbox" id="farmer-filter-organic" onchange="app.triggerFarmerSearch()" style="accent-color: var(--primary); width: 16px; height: 16px;">
+              <span>Only Certified Organic</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Farmers Catalog Grid -->
+        <div class="products-grid" id="farmers-list-grid">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- VIEW: ABOUT STORY                           -->
+    <!-- ============================================ -->
+    <section id="view-about" class="spa-view" style="display: none;">
+      <div class="container section" style="max-width: 800px;">
+        <div class="section-header">
+          <span class="section-tag">Our Roots</span>
+          <h2 class="text-h2">About FarmDirect</h2>
+        </div>
+        
+        <div style="display: flex; flex-direction: column; gap: 32px; font-size: 1.1rem; line-height: 1.8;">
+          <p>FarmDirect is a revolutionary full-stack agricultural marketplace designed to transform the farm-to-fork supply chain. Launched in 2026, our platform establishes direct economic channels between smallholder rural farmers and urban family consumers.</p>
+          
+          <h3 class="text-h3" style="margin-top: 16px; border-bottom: 2px solid var(--primary); padding-bottom: 8px; width: fit-content;">Our Mission</h3>
+          <p class="text-muted">To eliminate predatory merchant syndicates and middle agencies, returning over 90% of final retail margins directly to the farmers while delivering premium, healthy, trace-verifiable agricultural products to city residents.</p>
+          
+          <h3 class="text-h3" style="margin-top: 16px; border-bottom: 2px solid var(--primary); padding-bottom: 8px; width: fit-content;">Our Vision</h3>
+          <p class="text-muted">To build a global technology infrastructure that fosters agricultural sustainability, incentivizes zero-budget chemical-free farming, reduces transport carbon emissions, and secures financial freedom for farming families.</p>
+          
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px;">
+            <div style="background-color: var(--surface); border: 1px solid var(--border); padding: 24px; border-radius: var(--radius-md);">
+              <h4 style="font-weight: 700; color: var(--primary); margin-bottom: 8px;">For Consumers</h4>
+              <p class="text-muted" style="font-size: 0.95rem;">Guaranteed same-day harvest freshness, competitive pricing, direct farmer relationships, and automated organic certificates checks.</p>
+            </div>
+            <div style="background-color: var(--surface); border: 1px solid var(--border); padding: 24px; border-radius: var(--radius-md);">
+              <h4 style="font-weight: 700; color: var(--primary); margin-bottom: 8px;">For Farmers</h4>
+              <p class="text-muted" style="font-size: 0.95rem;">Direct inventory management, digital payment verification, location-based query maps list, and smart marketing recommendations.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- VIEW: CONTACT FORM                           -->
+    <!-- ============================================ -->
+    <section id="view-contact" class="spa-view" style="display: none;">
+      <div class="container section">
+        <div class="section-header">
+          <span class="section-tag">Reach Out</span>
+          <h2 class="text-h2">Contact FarmDirect</h2>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 60px; align-items: start;">
+          <!-- Contact Details -->
+          <div style="display: flex; flex-direction: column; gap: 32px;">
+            <div>
+              <h3 class="text-h3" style="margin-bottom: 12px;">Office Address</h3>
+              <p class="text-muted" style="display: flex; align-items: center; gap: 10px;">
+                <i data-lucide="map-pin" style="color: var(--primary);"></i>
+                Agritech Hub Tower, HSR Layout, Sector 6, Bengaluru, KA - 560102
+              </p>
+            </div>
+            <div>
+              <h3 class="text-h3" style="margin-bottom: 12px;">Phone Inquiries</h3>
+              <p class="text-muted" style="display: flex; align-items: center; gap: 10px;">
+                <i data-lucide="phone" style="color: var(--primary);"></i>
+                +91 (80) 4567-8910 (Customer Support)
+              </p>
+              <p class="text-muted" style="display: flex; align-items: center; gap: 10px; margin-top: 6px;">
+                <i data-lucide="phone-call" style="color: var(--primary);"></i>
+                +91 99887 76655 (Farmer Toll-Free Registration)
+              </p>
+            </div>
+            <div>
+              <h3 class="text-h3" style="margin-bottom: 12px;">Email Support</h3>
+              <p class="text-muted" style="display: flex; align-items: center; gap: 10px;">
+                <i data-lucide="mail" style="color: var(--primary);"></i>
+                support@farmdirect.com
+              </p>
+            </div>
+            
+            <!-- Map Mock -->
+            <div style="border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; height: 200px; background-color: var(--surface); display: flex; align-items: center; justify-content: center; position: relative;">
+              <img src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=400&q=80" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.5;" alt="Bengaluru Map">
+              <div style="position: absolute; background-color: var(--surface); padding: 8px 16px; border: 1px solid var(--border); border-radius: 50px; font-size: 0.8rem; font-weight: 700; color: var(--primary);">
+                <i data-lucide="map-pin" style="vertical-align: middle;"></i> Bengaluru Head Office
+              </div>
+            </div>
+          </div>
+
+          <!-- Minimal Contact Form -->
+          <div style="background-color: var(--surface); border: 1px solid var(--border); padding: 40px; border-radius: var(--radius-lg); box-shadow: var(--shadow);">
+            <h3 class="text-h3" style="margin-bottom: 24px;">Send a Message</h3>
+            <form onsubmit="app.handleContactSubmit(event)">
+              <div style="display: flex; flex-direction: column; gap: 16px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                  <input type="text" class="input-field" placeholder="Full Name" required>
+                  <input type="email" class="input-field" placeholder="Email Address" required>
+                </div>
+                <input type="text" class="input-field" placeholder="Subject" required>
+                <textarea class="input-field" placeholder="Your Message Content..." rows="5" required></textarea>
+                <button type="submit" class="btn btn-primary" style="width: fit-content; align-self: flex-start;">Send Message</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- VIEW: FULL INTEGRATED DASHBOARDS             -->
+    <!-- ============================================ -->
+    <section id="view-dashboard" class="spa-view" style="display: none;">
+      <div class="container section">
+        <h2 class="text-h2" id="dashboard-user-greeting">Welcome, User</h2>
+        <p class="text-muted" id="dashboard-role-badge">Loading Profile...</p>
+
+        <div class="dashboard-layout">
+          <!-- Sidebar Nav links (Updated dynamically in JS based on role) -->
+          <div class="dashboard-sidebar" id="dashboard-menu">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Main Dynamic Work Area -->
+          <div class="dashboard-content-area" id="dashboard-workarea">
+            <!-- Updated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+
+  <!-- AI CHAT ASSISTANT SLIDE PANEL -->
+  <button class="ai-chat-btn" id="ai-chat-trigger-btn" aria-label="Open AI Chat Assistant">
+    <i data-lucide="sparkles"></i>
+  </button>
+
+  <div class="ai-chat-panel" id="ai-chat-panel">
+    <div class="ai-chat-header">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <i data-lucide="sparkles"></i>
+        <div>
+          <span style="font-weight: 700;">FarmDirect AI</span>
+          <div style="font-size: 0.7rem; opacity: 0.9;">Smart Agri Advisor</div>
+        </div>
+      </div>
+      <button class="icon-btn" style="color: #fff; padding: 4px;" onclick="app.toggleAiChatPanel(false)">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    
+    <div class="ai-chat-messages" id="ai-chat-box">
+      <div class="chat-bubble assistant">
+        Hello! I am your FarmDirect AI Assistant. How can I help you today? You can ask me to recommend seasonal crops, suggest products from nearby farmers, or find specific items like organic fruits and vegetables!
+      </div>
+    </div>
+    
+    <div class="ai-chat-input-area">
+      <input type="text" class="input-field" placeholder="Ask about seasonal crops..." id="ai-chat-text-input" onkeypress="app.handleChatKeyPress(event)">
+      <button class="btn btn-primary" style="padding: 10px;" onclick="app.submitChatMessage()">
+        <i data-lucide="send" style="width: 18px; height: 18px;"></i>
+      </button>
+    </div>
+  </div>
+
+
+  <!-- MAIN FOOTER -->
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <a href="#home" class="footer-logo">
+          <i data-lucide="sprout" style="width: 28px; height: 28px; display: inline-block; vertical-align: middle; margin-right: 4px;"></i> FarmDirect
+        </a>
+        <p class="text-muted" style="margin-bottom: 24px;">Empowering rural farmers, connecting urban homes. Fresh farm food direct to your doorstep.</p>
+        <div class="connect-links">
+          <a href="#" class="connect-icon" aria-label="Facebook">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+          </a>
+          <a href="#" class="connect-icon" aria-label="Twitter">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg>
+          </a>
+          <a href="#" class="connect-icon" aria-label="Instagram">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+          </a>
+        </div>
+      </div>
+      
+      <div>
+        <h3>Quick Links</h3>
+        <ul class="footer-links">
+          <li><a href="#home">Home</a></li>
+          <li><a href="#marketplace">Marketplace</a></li>
+          <li><a href="#farmers">Farmers Directory</a></li>
+          <li><a href="#about">About FarmDirect</a></li>
+          <li><a href="#contact">Contact Support</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3>Categories</h3>
+        <ul class="footer-links" id="footer-categories-list">
+          <li><a href="#marketplace?category=vegetables">Vegetables</a></li>
+          <li><a href="#marketplace?category=fruits">Fruits</a></li>
+          <li><a href="#marketplace?category=grains-rice">Grains & Rice</a></li>
+          <li><a href="#marketplace?category=millets">Millets</a></li>
+          <li><a href="#marketplace?category=dairy-milk">Dairy Products</a></li>
+          <li><a href="#marketplace?category=eggs-honey">Eggs & Honey</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3>Newsletter</h3>
+        <p class="text-muted" style="margin-bottom: 16px; font-size: 0.9rem;">Subscribe to receive updates on weekly fresh harvests, direct discount offers, and organic farming tips.</p>
+        <form onsubmit="app.handleNewsletterSubmit(event)" style="display: flex; gap: 8px;">
+          <input type="email" class="input-field" placeholder="Email Address" required style="padding: 10px 14px; font-size: 0.85rem;">
+          <button type="submit" class="btn btn-primary" style="padding: 10px;"><i data-lucide="mail" style="width: 18px; height: 18px;"></i></button>
+        </form>
+      </div>
+    </div>
+
+    <div class="container footer-bottom">
+      <div>
+        &copy; 2026 FarmDirect Agri Marketplace. All rights reserved.
+      </div>
+      <div style="display: flex; gap: 20px;">
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms & Conditions</a>
+        <a href="#">Sitemap</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- JS Scripts -->
+  <!-- Include Razorpay Standard Checkout Script (falls back gracefully to simulator if offline/mock) -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  
+  <!-- Core Logic app.js -->
+  <script src="/js/app.js"></script>
+</body>
+</html>

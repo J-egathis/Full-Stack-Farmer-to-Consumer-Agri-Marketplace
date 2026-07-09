@@ -1,0 +1,36 @@
+{
+  "name": "farmdirect",
+  "version": "1.0.0",
+  "description": "Premium Farmer-to-Consumer Agri Marketplace",
+  "main": "server/app.js",
+  "scripts": {
+    "start": "node server/app.js",
+    "dev": "nodemon server/app.js",
+    "seed": "node server/utils/seedData.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cloudinary": "^1.39.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^6.9.0",
+    "helmet": "^7.0.0",
+    "jsonwebtoken": "^9.0.1",
+    "mongoose": "^7.4.1",
+    "multer": "^1.4.5-lts.1",
+    "nodemailer": "^6.9.4",
+    "razorpay": "^2.9.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "keywords": [
+    "marketplace",
+    "agriculture",
+    "farmer-to-consumer",
+    "ecommerce"
+  ],
+  "author": "Antigravity",
+  "license": "ISC"
+}
