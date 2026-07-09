@@ -4,7 +4,7 @@
 
 class FarmDirectApp {
   constructor() {
-    this.apiUrl = window.location.origin; // Server and client served together
+    this.apiUrl = 'https://full-stack-farmer-to-consumer-agri.onrender.com';
     this.user = JSON.parse(localStorage.getItem('fd_user')) || null;
     this.token = localStorage.getItem('fd_token') || null;
     this.cart = { items: [] };
@@ -68,13 +68,28 @@ class FarmDirectApp {
 
     try {
       const response = await fetch(url, config);
+      
+      if (response.status === 401) {
+        this.handleLogout(false);
+        this.showToast('Session expired or unauthorized. Please login again.', 'danger');
+        throw new Error('Unauthorized or Session Expired');
+      }
+      
       const data = await response.json();
+      
       if (!response.ok) {
-        throw new Error(data.message || 'Something went wrong');
+        throw new Error(data.message || `Error ${response.status}: Server Error`);
       }
       return data;
     } catch (error) {
       console.error(`API Call failed (${endpoint}):`, error);
+      if (error.message === 'Failed to fetch') {
+        this.showToast('Network error: Please check your internet connection.', 'danger');
+      } else if (error.message.includes('Unauthorized') || error.message.includes('Session Expired')) {
+        // Already handled
+      } else {
+        this.showToast(error.message || 'An error occurred while communicating with the server.', 'danger');
+      }
       throw error;
     }
   }
@@ -283,13 +298,13 @@ class FarmDirectApp {
     }
   }
 
-  handleLogout() {
+  handleLogout(notify = true) {
     this.user = null;
     this.token = null;
     localStorage.removeItem('fd_user');
     localStorage.removeItem('fd_token');
     this.cart = { items: [] };
-    this.showToast('Logged out successfully', 'success');
+    if (notify) this.showToast('Logged out successfully', 'success');
     this.checkAuthState();
     window.location.hash = '#home';
   }

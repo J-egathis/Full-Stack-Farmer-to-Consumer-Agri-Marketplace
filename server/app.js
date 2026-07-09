@@ -27,7 +27,7 @@ app.use(
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "blob:", "https://images.unsplash.com", "https://res.cloudinary.com"],
         frameSrc: ["'self'", "https://api.razorpay.com", "https://checkout.razorpay.com"],
-        connectSrc: ["'self'", "https://api.razorpay.com"],
+        connectSrc: ["'self'", "https://api.razorpay.com", "https://full-stack-farmer-to-consumer-agri.onrender.com"],
       },
     },
   })
@@ -70,6 +70,16 @@ setTimeout(async () => {
 }, 3000);
 
 // API Routes
+app.get('/api/products/seed-render', async (req, res) => {
+  try {
+    const seedData = require('./utils/seedData');
+    await seedData();
+    res.json({ success: true, message: 'Database seeded successfully with all 21 products!' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message || 'Seeding failed' });
+  }
+});
+
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/products', require('./routes/productRoutes'));
 app.use('/api/categories', require('./routes/categoryRoutes'));
