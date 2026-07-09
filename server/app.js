@@ -27,7 +27,7 @@ app.use(
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "blob:", "https://images.unsplash.com", "https://res.cloudinary.com"],
         frameSrc: ["'self'", "https://api.razorpay.com", "https://checkout.razorpay.com"],
-        connectSrc: ["'self'", "https://api.razorpay.com", "https://full-stack-farmer-to-consumer-agri.onrender.com"],
+        connectSrc: ["'self'", "https://api.razorpay.com", "https://full-stack-farmer-to-consumer-agri-ba6x.onrender.com"],
       },
     },
   })

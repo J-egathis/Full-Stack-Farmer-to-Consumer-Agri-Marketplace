@@ -4,7 +4,7 @@
 
 class FarmDirectApp {
   constructor() {
-    this.apiUrl = 'https://full-stack-farmer-to-consumer-agri.onrender.com';
+    this.apiUrl = 'https://full-stack-farmer-to-consumer-agri-ba6x.onrender.com';
     this.user = JSON.parse(localStorage.getItem('fd_user')) || null;
     this.token = localStorage.getItem('fd_token') || null;
     this.cart = { items: [] };
